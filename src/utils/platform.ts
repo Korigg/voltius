@@ -40,6 +40,11 @@ export function isIPadOSDevice(): boolean {
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+/** React hook for components that need iPad-specific native/UI behavior. */
+export function useIsIPadOS(): boolean {
+  return usePlatform() === "ios" && isIPadOSDevice();
+}
+
 /** iOS never runs local network sync (lan_sync_start is a no-op there). */
 export function runsLocalSync(platform: string | null): boolean {
   return platform !== "ios";
