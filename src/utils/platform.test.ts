@@ -73,6 +73,11 @@ describe("local sync wording", () => {
 
 
 describe("iPadOS device detection", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    invoke.mockReset();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
