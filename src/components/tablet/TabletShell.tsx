@@ -29,8 +29,13 @@ const TABLET_SHELL_STYLES = `
     min-height: 0;
   }
 
+  /* The desktop window controls have no meaning in an iPad application. */
+  .tablet-shell [data-tauri-drag-region="deep"] > div:last-child {
+    display: none !important;
+  }
+
   /* Keep the terminal as the primary surface in compact iPad windows. */
-  @media (max-width: 980px) {
+  @media (max-width: 1100px) {
     .tablet-shell [data-testid="host-sessions-panel"] {
       display: none !important;
     }
@@ -55,6 +60,10 @@ const TABLET_SHELL_STYLES = `
   .tablet-shell [role="button"] {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+
+  .tablet-shell button {
+    min-height: 2.5rem;
   }
 
   .tablet-shell [data-shell-content] {
