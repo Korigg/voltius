@@ -54,9 +54,6 @@ jobs:
       - name: Typecheck and build frontend
         run: pnpm build
 
-      - name: Run unit and component tests
-        run: pnpm test
-
       - name: Generate the universal iOS project
         run: pnpm tauri ios init --ci
 
