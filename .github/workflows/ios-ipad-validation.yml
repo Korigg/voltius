@@ -1,0 +1,111 @@
+name: iPadOS validation
+
+on:
+  push:
+    branches: [feature/ipados]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "rust-toolchain.toml"
+      - ".github/workflows/ios-ipad-validation.yml"
+  pull_request:
+    branches: [feature/ipados]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipad-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipad-simulator:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Read Rust toolchain channel
+        id: rust
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*\\"([^\\"]+)\\".*/\\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.channel }}
+          targets: aarch64-apple-ios-sim
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and build frontend
+        run: pnpm build
+
+      - name: Generate the universal iOS project
+        run: pnpm tauri ios init --ci
+
+      - name: Verify iPad device family is enabled
+        run: |
+          project="src-tauri/gen/apple/voltius.xcodeproj/project.pbxproj"
+          grep -n "TARGETED_DEVICE_FAMILY" "$project"
+          grep "TARGETED_DEVICE_FAMILY" "$project" | grep -Eq '1,2|"1,2"' || {
+            echo "::error::Generated Xcode project does not target both iPhone and iPad."
+            exit 1
+          }
+
+      - name: Apply application icons
+        run: bash scripts/ios/use-app-icons.sh
+
+      - name: Build unsigned iOS simulator app
+        env:
+          VOLTIUS_REQUIRE_SEEDED_PLUGINS: "1"
+          VITE_DISTRIBUTION: appstore
+        run: pnpm tauri ios build --target aarch64-sim --ci
+
+      - name: Boot an iPad simulator and launch Voltius
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          candidates = [d for runtime in devices.values() for d in runtime
+                        if d["name"].startswith("iPad") and d["isAvailable"]]
+          if not candidates:
+              raise SystemExit("No available iPad simulator found")
+          # Prefer a recent Pro simulator, otherwise the first available iPad.
+          candidates.sort(key=lambda d: ("Pro" not in d["name"], d["name"]))
+          print(candidates[0]["udid"])
+          ')
+          echo "Using iPad simulator: $device"
+          app=$(find src-tauri/gen/apple/build -maxdepth 4 -name "*.app" -print -quit)
+          test -n "$app"
+          mkdir -p ipad-artifacts
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch --console-pty "$device" app.voltius > ipad-artifacts/console.log 2>&1 &
+          sleep 20
+          xcrun simctl io "$device" screenshot ipad-artifacts/ipad-launch.png
+          xcrun simctl spawn "$device" log show --last 3m --style compact --predicate 'process == "Voltius"' > ipad-artifacts/system.log || true
+          tail -80 ipad-artifacts/console.log || true
+
+      - name: Upload iPad simulator artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: voltius-ipad-simulator
+          path: ipad-artifacts/
+          retention-days: 14
