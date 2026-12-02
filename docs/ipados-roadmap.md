@@ -1,6 +1,6 @@
 # iPadOS port — technical roadmap
 
-Status: discovery complete; implementation not started  
+Status: implementation in progress — initial tablet routing, shell adapter and unsigned iPad simulator CI added  
 Target branch: `feature/ipados`  
 Base branch: `main`  
 Architecture: Tauri 2 + React 19 + TypeScript + Rust  
@@ -196,12 +196,22 @@ The port is ready for a first public beta when:
 6. CI can build and test simulator targets without depending on upstream publisher secrets.
 7. Fork-owned signing and release configuration is documented and secure.
 
-## 10. Immediate next engineering tasks
+## 10. Implementation progress
 
-1. Inspect and map the full platform detection and app bootstrap flow.
-2. Inventory reusable desktop/mobile components and stores for the tablet shell.
-3. Audit iOS Tauri plugins, entitlements, native Rust modules and file picker behavior.
-4. Build a minimal universal iPad simulator target before changing UI architecture.
-5. Implement the tablet shell behind a clear platform/layout boundary, then migrate workflows incrementally.
+Initial implementation has started on `feature/ipados`:
 
-No application source code has been changed in this discovery commit; this document records the agreed technical direction and implementation gates.
+- Added `isIPadOSDevice()` to distinguish the iPad device idiom from iOS platform capability detection. It recognizes the iPad user agent and desktop-class iPad user agents (MacIntel with touch points); viewport width remains a separate responsive concern.
+- Updated `App.tsx` to route iPadOS to a dedicated lazy-loaded `TabletShell`, while keeping iPhone on `MobileShell` and desktop on `DesktopShell`.
+- Added `src/components/tablet/TabletShell.tsx` as a first adaptive presentation adapter. It reuses the established desktop workspace/domain components, hides desktop window controls and collapses the host-session side panel at narrower iPad window widths. This is a foundation, not the finished tablet UX.
+- Added `.github/workflows/ios-ipad-validation.yml` to build the unsigned iOS simulator app without upstream Apple signing secrets, assert that the generated Xcode project targets iPhone and iPad, boot an iPad simulator, launch the app and upload logs/screenshots.
+
+These changes have been committed to the fork branch. They have not yet been validated by a successful macOS GitHub Actions run or on physical iPad hardware.
+
+## 11. Next engineering tasks
+
+1. Verify the first iPad simulator workflow and fix any build or launch failures.
+2. Add responsive tablet navigation and panel affordances beyond the initial desktop-shell adapter.
+3. Audit the full platform detection/bootstrap flow and reusable mobile/desktop components.
+4. Audit iOS Tauri plugins, entitlements, native Rust modules and Files/document-picker behavior.
+5. Add iPad UI and E2E tests for portrait, landscape, Split View, Stage Manager, keyboard, SSH and SFTP.
+6. Continue migrating tablet workflows incrementally while protecting iPhone and desktop regressions.
