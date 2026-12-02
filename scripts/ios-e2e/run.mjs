@@ -46,7 +46,7 @@ const driver = await remote({
     "appium:automationName": "XCUITest",
     "appium:udid": UDID,
     "appium:app": process.env.APP_PATH,
-    "appium:bundleId": "app.voltius",
+    "appium:bundleId": "com.korigg.voltius",
     "appium:newCommandTimeout": 900,
     "appium:wdaLaunchTimeout": 15 * 60 * 1000,
     "appium:wdaConnectionTimeout": 15 * 60 * 1000,
@@ -64,7 +64,7 @@ let recorder = null;
 if (VIDEO) {
   recorder = spawn("xcrun", ["simctl", "io", UDID, "recordVideo", "--codec=h264", "--force", path.join(OUT, "app-review.mov")], { stdio: "inherit" });
   await sleep(3000);
-  await driver.execute("mobile: launchApp", { bundleId: "app.voltius" });
+  await driver.execute("mobile: launchApp", { bundleId: "com.korigg.voltius" });
 }
 
 // ---------------------------------------------------------------- contexts
@@ -79,7 +79,7 @@ async function toWeb(timeoutMs = 180000) {
     const contexts = await driver.getContexts();
     const web = contexts.find((c) => {
       const id = typeof c === "string" ? c : c.id;
-      return id.startsWith("WEBVIEW") && (typeof c === "string" || !c.bundleId || c.bundleId === "app.voltius");
+      return id.startsWith("WEBVIEW") && (typeof c === "string" || !c.bundleId || c.bundleId === "com.korigg.voltius");
     });
     if (web) {
       const id = typeof web === "string" ? web : web.id;
