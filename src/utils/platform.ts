@@ -49,9 +49,10 @@ export function localSyncContext(platform: string | null): "ios" | undefined {
   return runsLocalSync(platform) ? undefined : "ios";
 }
 
-/** Sync phone-shell check for non-React callers. */
+/** Sync check for the phone shell (iPhone / Android), excluding iPadOS. */
 export function isMobileShell(): boolean {
-  return isMobilePlatform(getPlatformSync());
+  const platform = getPlatformSync();
+  return isMobilePlatform(platform) && !(platform === "ios" && isIPadOSDevice());
 }
 
 export function usePlatform(): string | null {
@@ -74,6 +75,7 @@ export function useIsIOS(): boolean {
   return usePlatform() === "ios";
 }
 
+/** True for mobile operating systems, including iPadOS. */
 export function useIsMobile(): boolean {
   return isMobilePlatform(usePlatform());
 }
