@@ -37,7 +37,7 @@ describe("mobile platforms", () => {
     invoke.mockReset();
   });
 
-  it("treats Android and iOS as phones, and nothing else", async () => {
+  it("treats Android and iOS as mobile platforms, and nothing else", async () => {
     const { isMobilePlatform } = await import("./platform");
     expect(isMobilePlatform("android")).toBe(true);
     expect(isMobilePlatform("ios")).toBe(true);
