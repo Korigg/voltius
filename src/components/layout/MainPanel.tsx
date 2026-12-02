@@ -14,7 +14,7 @@ import KeychainPage from "@/components/keychain/KeychainPage";
 import KnownHostsPage from "@/components/known-hosts/KnownHostsPage";
 import PlaceholderPage from "@/components/placeholder/PlaceholderPage";
 import SFTPPage from "@/components/filetransfer/SFTPPage";
-import MobileSftpScreen from "@/components/mobile/panels/MobileSftpScreen";
+import { lazyNamed } from "@/utils/lazyNamed";
 import { useIsIPadOS } from "@/utils/platform";
 import { SnippetsPage } from "@/components/snippets/SnippetsPage";
 import { PortForwardingPage } from "@/components/port_forwarding/PortForwardingPage";
@@ -56,6 +56,8 @@ function NoVaultSelected() {
     </div>
   );
 }
+
+const MobileSftpScreen = lazyNamed(() => import("@/components/mobile/panels/MobileSftpScreen"), "default");
 
 const PLACEHOLDER_PAGES: Record<string, { icon: string; title: string; description: string }> = {};
 
