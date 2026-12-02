@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(...args) }));
@@ -68,5 +68,61 @@ describe("local sync wording", () => {
     const { runsLocalSync, localSyncContext } = await import("./platform");
     expect(runsLocalSync(os)).toBe(runs);
     expect(localSyncContext(os)).toBe(context);
+  });
+});
+
+
+describe("iPadOS device detection", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("recognizes the native iPad user agent", async () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)",
+      platform: "iPad",
+      maxTouchPoints: 5,
+    });
+    const { isIPadOSDevice } = await import("./platform");
+    expect(isIPadOSDevice()).toBe(true);
+  });
+
+  it("recognizes desktop-class iPadOS user agents", async () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)",
+      platform: "MacIntel",
+      maxTouchPoints: 5,
+    });
+    const { isIPadOSDevice } = await import("./platform");
+    expect(isIPadOSDevice()).toBe(true);
+  });
+
+  it("does not mistake a desktop Mac or iPhone for an iPad", async () => {
+    const { isIPadOSDevice } = await import("./platform");
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)",
+      platform: "MacIntel",
+      maxTouchPoints: 0,
+    });
+    expect(isIPadOSDevice()).toBe(false);
+
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
+      platform: "iPhone",
+      maxTouchPoints: 5,
+    });
+    expect(isIPadOSDevice()).toBe(false);
+  });
+
+  it("does not use the phone shell on iPadOS", async () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)",
+      platform: "iPad",
+      maxTouchPoints: 5,
+    });
+    invoke.mockResolvedValue("ios");
+    const { getPlatform, isMobileShell } = await import("./platform");
+    await getPlatform();
+    expect(isMobileShell()).toBe(false);
   });
 });
