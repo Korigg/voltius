@@ -41,8 +41,8 @@ export async function asc(method, path, body) {
 
 export const get = (path) => asc("GET", path);
 
-/** The Voltius SSH app record. */
-export async function app(bundleId = "app.voltius") {
+/** The fork's Voltius SSH app record. */
+export async function app(bundleId = "com.korigg.voltius") {
   const r = await get(`/v1/apps?filter[bundleId]=${bundleId}`);
   if (!r.data.length) throw new Error(`no app with bundle id ${bundleId}`);
   return r.data[0];
