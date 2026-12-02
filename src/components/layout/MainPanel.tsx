@@ -14,6 +14,8 @@ import KeychainPage from "@/components/keychain/KeychainPage";
 import KnownHostsPage from "@/components/known-hosts/KnownHostsPage";
 import PlaceholderPage from "@/components/placeholder/PlaceholderPage";
 import SFTPPage from "@/components/filetransfer/SFTPPage";
+import MobileSftpScreen from "@/components/mobile/panels/MobileSftpScreen";
+import { useIsIPadOS } from "@/utils/platform";
 import { SnippetsPage } from "@/components/snippets/SnippetsPage";
 import { PortForwardingPage } from "@/components/port_forwarding/PortForwardingPage";
 import MembersPage from "@/components/members/MembersPage";
@@ -105,6 +107,7 @@ const SessionTab = memo(function SessionTab({
 });
 
 export default function MainPanel() {
+  const isIPadOS = useIsIPadOS();
   const sessions = useSessionStore((s) => s.sessions);
   const activeSessionId = useSessionStore((s) => s.activeSessionId);
   const homeView = useUIStore((s) => s.homeView);
@@ -204,7 +207,7 @@ export default function MainPanel() {
         className="absolute inset-0 z-30 flex flex-col overflow-hidden"
         style={{ display: sftpPanelOpen ? "flex" : "none" }}
       >
-        <SFTPPage />
+        {isIPadOS ? <MobileSftpScreen asTab visible={sftpPanelOpen} /> : <SFTPPage />}
       </div>
       <DragGhost />
     </main>
