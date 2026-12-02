@@ -14,7 +14,16 @@ import DesktopShell from "@/components/layout/DesktopShell";
  */
 export default function TabletShell() {
   return (
-    <div data-tablet-shell className="tablet-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div
+      data-tablet-shell
+      className="tablet-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      style={{
+        paddingTop: "var(--vt-safe-top)",
+        paddingRight: "var(--vt-safe-right)",
+        paddingBottom: "var(--vt-safe-bottom)",
+        paddingLeft: "var(--vt-safe-left)",
+      }}
+    >
       <style>{TABLET_SHELL_STYLES}</style>
       <DesktopShell />
     </div>
@@ -48,6 +57,9 @@ const TABLET_SHELL_STYLES = `
   @media (max-width: 760px) {
     .tablet-shell [data-shell-body] {
       min-width: 0;
+    }
+    .tablet-shell [data-shell-body] > aside:first-child {
+      width: 3.5rem !important;
     }
     .tablet-shell [data-shell-content] {
       min-width: 0;
