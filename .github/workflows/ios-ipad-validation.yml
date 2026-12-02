@@ -99,7 +99,7 @@ jobs:
           xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$app"
-          xcrun simctl launch --console-pty "$device" app.voltius > ipad-artifacts/console.log 2>&1 &
+          xcrun simctl launch --console-pty "$device" com.korigg.voltius > ipad-artifacts/console.log 2>&1 &
           sleep 20
           xcrun simctl io "$device" screenshot ipad-artifacts/ipad-launch.png
           xcrun simctl spawn "$device" log show --last 3m --style compact --predicate 'process == "Voltius"' > ipad-artifacts/system.log || true
