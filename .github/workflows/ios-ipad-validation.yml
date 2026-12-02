@@ -40,7 +40,7 @@ jobs:
 
       - name: Read Rust toolchain channel
         id: rust
-        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*\\"([^\\"]+)\\".*/\\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+        run: echo "channel=$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
