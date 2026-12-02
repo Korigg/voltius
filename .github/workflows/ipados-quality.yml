@@ -1,0 +1,48 @@
+name: iPadOS frontend quality
+
+on:
+  push:
+    branches: [feature/ipados]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - "vitest.config.ts"
+      - ".github/workflows/ipados-quality.yml"
+  pull_request:
+    branches: [feature/ipados]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipados-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and production frontend build
+        run: pnpm build
+
+      - name: Unit and component tests
+        run: pnpm test
