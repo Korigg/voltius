@@ -2,12 +2,9 @@ import { useEffect, useState } from "react";
 import { invoke } from "@/lib/invoke";
 
 /**
- * Host OS reported by the Rust backend (`get_platform`): "android" | "ios" |
- * "linux" | "macos" | "windows". Resolved once and cached for the session.
- *
- * Used to hide host-integration features the platform sandbox can't support
- * (local terminal, serial, local Docker). This is UX gating only — the backend
- * already fails those operations cleanly; never rely on it for security.
+ * Host OS reported by the Rust backend ("android" | "ios" | "linux" |
+ * "macos" | "windows"). This is platform capability detection, not layout
+ * detection: an iPad can have a narrow Split View / Stage Manager window.
  */
 let cached: Promise<string> | null = null;
 let resolved: string | null = null;
@@ -24,35 +21,39 @@ export function getPlatform(): Promise<string> {
   return cached;
 }
 
-/** The platform if `get_platform` has already resolved, else null. For sync
- *  callers (the plugin runtime) that cannot await; never a security gate. */
 export function getPlatformSync(): string | null {
   return resolved;
 }
 
-/** True for the phone platforms (Android, iOS), which render MobileShell. */
 export function isMobilePlatform(platform: string | null): boolean {
   return platform === "android" || platform === "ios";
 }
 
-/** iOS never runs local network sync (`lan_sync_start` is a no-op there). */
+/**
+ * Detect the iPad device idiom inside WKWebView. iPadOS can request a
+ * desktop-class user agent, so include the MacIntel + touch-points signal.
+ * Do not use viewport width here: Split View and Stage Manager change it.
+ */
+export function isIPadOSDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPad/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+/** iOS never runs local network sync (lan_sync_start is a no-op there). */
 export function runsLocalSync(platform: string | null): boolean {
   return platform !== "ios";
 }
 
-/** i18n context selecting the `_ios` wording for copy that promises local sync. */
 export function localSyncContext(platform: string | null): "ios" | undefined {
   return runsLocalSync(platform) ? undefined : "ios";
 }
 
-/** True when App is rendering MobileShell rather than DesktopShell. Sync, for
- *  non-React callers; false until `get_platform` resolves, so prime it with
- *  `await getPlatform()` first where a wrong answer on the first pass matters. */
+/** Sync phone-shell check for non-React callers. */
 export function isMobileShell(): boolean {
   return isMobilePlatform(getPlatformSync());
 }
 
-/** React hook: the OS string, or `null` until it resolves. */
 export function usePlatform(): string | null {
   const [os, setOs] = useState<string | null>(getPlatformSync);
   useEffect(() => {
@@ -65,20 +66,14 @@ export function usePlatform(): string | null {
   return os;
 }
 
-/** True only once the platform is confirmed Android (false while loading). Use it
- *  for Android-only native bridges (soft keyboard overlay, SAF downloads, share
- *  sheet, system bars); use `useIsMobile` for the phone UI. */
 export function useIsAndroid(): boolean {
   return usePlatform() === "android";
 }
 
-/** True only once the platform is confirmed iOS (false while loading). */
 export function useIsIOS(): boolean {
   return usePlatform() === "ios";
 }
 
-/** True only once the platform is confirmed to be a phone (Android or iOS): the
- *  MobileShell UI (sheets, M3 rows, no local shells). False while loading. */
 export function useIsMobile(): boolean {
   return isMobilePlatform(usePlatform());
 }
@@ -91,7 +86,7 @@ export function platformName(platform: string): string {
 
 const HW_KEYBOARD_ATTR = "data-hw-keyboard";
 
-/** True while Android reports a hardware keyboard (TerminalKeyboard.kt sets `data-hw-keyboard` on <html>). */
+/** True while Android reports a hardware keyboard (TerminalKeyboard.kt sets data-hw-keyboard on html). */
 export function useHardwareKeyboard(): boolean {
   const root = typeof document === "undefined" ? null : document.documentElement;
   const [attached, setAttached] = useState(() => !!root?.hasAttribute(HW_KEYBOARD_ATTR));
