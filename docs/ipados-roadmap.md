@@ -204,6 +204,8 @@ Initial implementation has started on `feature/ipados`:
 - Updated `App.tsx` to route iPadOS to a dedicated lazy-loaded `TabletShell`, while keeping iPhone on `MobileShell` and desktop on `DesktopShell`.
 - Added `src/components/tablet/TabletShell.tsx` as a first adaptive presentation adapter. It reuses the established desktop workspace/domain components, hides desktop window controls and collapses the host-session side panel at narrower iPad window widths. This is a foundation, not the finished tablet UX.
 - Added `.github/workflows/ios-ipad-validation.yml` to build the unsigned iOS simulator app without upstream Apple signing secrets, assert that the generated Xcode project targets iPhone and iPad, boot an iPad simulator, launch the app and upload logs/screenshots.
+- Assigned the fork its own iOS bundle identifier (`com.korigg.voltius`) and removed the upstream Apple Development Team ID. Updated simulator launch and App Store Connect helper defaults so fork builds do not impersonate the upstream app.
+- Removed the iPhone-only Xcode device-family overrides from the iOS build and E2E workflows. The dedicated iPad validation workflow now checks the generated universal target family explicitly.
 
 These changes have been committed to the fork branch. They have not yet been validated by a successful macOS GitHub Actions run or on physical iPad hardware.
 
