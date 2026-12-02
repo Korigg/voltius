@@ -63,7 +63,7 @@ const TABLET_SHELL_STYLES = `
   }
 
   .tablet-shell button {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
   }
 
   .tablet-shell [data-shell-content] {
