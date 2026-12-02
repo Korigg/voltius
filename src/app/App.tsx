@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import DesktopShell from "@/components/layout/DesktopShell";
 import { lazyNamed } from "@/utils/lazyNamed";
-import { isMobilePlatform, usePlatform } from "@/utils/platform";
+import { isIPadOSDevice, isMobilePlatform, usePlatform } from "@/utils/platform";
 import SplashScreen from "@/components/layout/SplashScreen";
 import AppLockOverlay from "@/components/layout/AppLockOverlay";
 import SettingsModal from "@/components/settings/SettingsModal";
@@ -54,6 +54,7 @@ import { confirmRuleSetMove } from "@/services/ruleSetMoveGuard";
 import { startSshConfigOnboarding } from "@/services/sshConfig/onboarding";
 
 const MobileShell = lazyNamed(() => import("@/components/mobile/MobileShell"), "default");
+const TabletShell = lazyNamed(() => import("@/components/tablet/TabletShell"), "default");
 
 setRuleSetMoveConfirmer(confirmRuleSetMove);
 
@@ -98,10 +99,12 @@ function App() {
 
   if (platform === null) return null;
   const isMobileShell = isMobilePlatform(platform);
+  const isTabletShell = platform === "ios" && isIPadOSDevice();
+  const isPhoneShell = isMobileShell && !isTabletShell;
 
   return (
     <div className="chrome-frame h-full w-full flex flex-col overflow-hidden animate-fadeIn">
-      {isMobileShell ? <MobileShell /> : <DesktopShell />}
+      {isTabletShell ? <TabletShell /> : isPhoneShell ? <MobileShell /> : <DesktopShell />}
       <SettingsModal />
       <ImportExportModal />
 
@@ -121,8 +124,7 @@ function App() {
       <VaultIdentityDialogHost />
       <GlobalTransferQueue />
 
-      {/* Global snippet variable modal — triggered from OmniSearch, the
-          snippets page and the mobile snippet list */}
+      {/* Global snippet variable modal — triggered from OmniSearch, the snippets page and the mobile snippet list */}
       {globalPendingInject && (
         <SnippetVariableModal
           snippetName={globalPendingInject.snippet.name}
@@ -137,7 +139,6 @@ function App() {
         />
       )}
 
-      {/* Global snippet sequence variable modal */}
       <PendingSequenceModal />
       <AppLockOverlay />
     </div>
